@@ -34,10 +34,57 @@
   assign count = held[count_key].value | default: 0 | plus: 0
   assign average = held[average_key].value | default: 0 | round: 1
   assign fill = average | times: 20 | round
+  assign look_kind = ns | append: joint | append: prefix | append: 'look'
+  assign look = metaobjects[look_kind]['look']
+  assign look_class = ''
+  assign look_style = ''
+  assign star_color = look.star_color.value | append: ''
+  if star_color != ''
+    assign look_style = look_style | append: '--rv-star:' | append: star_color | append: ';'
+  endif
+  assign text_color = look.text_color.value | append: ''
+  if text_color != ''
+    assign look_class = look_class | append: ' rv-ink'
+    assign look_style = look_style | append: '--rv-text:' | append: text_color | append: ';'
+  endif
+  assign button_color = look.button_color.value | append: ''
+  assign button_text = look.button_text_color.value | append: ''
+  if button_color != ''
+    assign look_class = look_class | append: ' rv-btn-fill'
+    assign look_style = look_style | append: '--rv-button:' | append: button_color | append: ';'
+    if button_text == ''
+      assign light = button_color | color_brightness
+      assign button_text = '#ffffff'
+      if light > 150
+        assign button_text = '#000000'
+      endif
+    endif
+  endif
+  if button_text != ''
+    assign look_class = look_class | append: ' rv-btn-ink'
+    assign look_style = look_style | append: '--rv-button-text:' | append: button_text | append: ';'
+  endif
+  if look.radius.value != nil
+    assign corner = look.radius.value | append: 'px;'
+    assign look_class = look_class | append: ' rv-round'
+    assign look_style = look_style | append: '--rv-radius:' | append: corner | append: '--rv-radius-input:' | append: corner | append: '--rv-radius-button:' | append: corner
+  endif
+  if look.layout.value == 'grid'
+    assign look_class = look_class | append: ' rv-grid'
+  endif
+  if look.align.value == 'center'
+    assign look_class = look_class | append: ' rv-center'
+  endif
+  if look.dates.value == false
+    assign look_class = look_class | append: ' rv-no-dates'
+  endif
+  if look.verified.value == false
+    assign look_class = look_class | append: ' rv-no-verified'
+  endif
 -%}
 {%- if wanted == 'rating' -%}
   {%- if count > 0 -%}
-    <a class="rv rv-badge" href="#reviews">
+    <a class="rv rv-badge{{ look_class }}"{% if look_style != '' %} style="{{ look_style | escape }}"{% endif %} href="#reviews">
       <span class="rv-stars" role="img" aria-label="{{ 'reviews.stars_label' | t: rating: average }}" style="--rv-fill: {{ fill }}%"></span>
       <span class="rv-badge-score" aria-hidden="true">{{ average }}</span>
       <span class="rv-badge-count">{{ 'reviews.count' | t: count: count }}</span>
@@ -50,6 +97,29 @@
     assign id = 'rv-' | append: item.id
     assign each = held[stars_key].value
     assign keys = 'rating,name,email,body,too_large,full,not_ready,failed,sending,thanks_shown,thanks_waiting,none_match,load_failed' | split: ','
+    assign show_summary = true
+    if look.summary.value == false
+      assign show_summary = false
+    endif
+    assign show_bars = show_summary
+    if look.bars.value == false
+      assign show_bars = false
+    endif
+    assign show_filter = show_bars
+    if look.filter.value == false
+      assign show_filter = false
+    endif
+    assign show_sort = true
+    if look.sort.value == false
+      assign show_sort = false
+    endif
+    assign folded = false
+    if look.form.value == 'button'
+      assign folded = true
+    endif
+    assign own_title = look.title.value | strip
+    assign own_write = look.write_label.value | strip
+    assign own_empty = look.empty_text.value | strip
   -%}
   {%- capture words -%}
     {
@@ -60,45 +130,116 @@
     {%- endfor -%}
     }
   {%- endcapture -%}
-  <section class="rv rv-reviews" id="reviews" data-rv-api="{{ api | escape }}" data-rv-product="{{ item.id }}" data-rv-words="{{ words | strip | escape }}">
-    <{{ tag }} class="rv-title">{{ 'reviews.title' | t }}</{{ tag }}>
-    {%- if count > 0 -%}
+  <section class="rv rv-reviews{{ look_class }}"{% if look_style != '' %} style="{{ look_style | escape }}"{% endif %} id="reviews" data-rv-api="{{ api | escape }}" data-rv-product="{{ item.id }}" data-rv-words="{{ words | strip | escape }}">
+    <{{ tag }} class="rv-title">{%- if own_title == blank -%}{{ 'reviews.title' | t }}{%- else -%}{{ own_title | escape }}{%- endif -%}</{{ tag }}>
+    {%- capture writing -%}
+    <div class="rv-write" data-rv-write{% if folded %} hidden{% endif %}>
+      <{{ inner }} class="rv-heading">{%- if own_write == blank -%}{{ 'reviews.form.title' | t }}{%- else -%}{{ own_write | escape }}{%- endif -%}</{{ inner }}>
+      <form class="rv-form" method="post" action="#" novalidate data-rv-form>
+        <fieldset class="rv-field" aria-describedby="{{ id }}-rating-error" data-rv-field="rating">
+          <legend class="rv-label">{{ 'reviews.form.rating' | t }}</legend>
+          <div class="rv-pick">
+            {%- for stars in (1..5) -%}
+              <label class="rv-pick-star">
+                <input type="radio" name="rating" value="{{ stars }}" aria-label="{{ 'reviews.form.stars' | t: count: stars }}" required>
+                <span class="rv-pick-glyph" aria-hidden="true">★</span>
+              </label>
+            {%- endfor -%}
+          </div>
+          <p class="rv-error" id="{{ id }}-rating-error" data-rv-error hidden></p>
+        </fieldset>
+        <div class="rv-field" data-rv-field="name">
+          <label class="rv-label" for="{{ id }}-name">{{ 'reviews.form.name' | t }}</label>
+          <input class="rv-input" type="text" id="{{ id }}-name" name="name" value="{{ customer.name | escape }}" maxlength="80" autocomplete="name" required aria-describedby="{{ id }}-name-error">
+          <p class="rv-error" id="{{ id }}-name-error" data-rv-error hidden></p>
+        </div>
+        <div class="rv-field" data-rv-field="email">
+          <label class="rv-label" for="{{ id }}-email">{{ 'reviews.form.email' | t }}</label>
+          <input class="rv-input" type="email" id="{{ id }}-email" name="email" value="{{ customer.email | escape }}" maxlength="254" autocomplete="email" required aria-describedby="{{ id }}-email-help {{ id }}-email-error">
+          <p class="rv-help" id="{{ id }}-email-help">{{ 'reviews.form.email_help' | t }}</p>
+          <p class="rv-error" id="{{ id }}-email-error" data-rv-error hidden></p>
+        </div>
+        <div class="rv-field" data-rv-field="body">
+          <label class="rv-label" for="{{ id }}-body">{{ 'reviews.form.body' | t }}</label>
+          <textarea class="rv-input rv-area" id="{{ id }}-body" name="body" rows="5" maxlength="2000" required aria-describedby="{{ id }}-body-error"></textarea>
+          <p class="rv-error" id="{{ id }}-body-error" data-rv-error hidden></p>
+        </div>
+        <div class="rv-extra" aria-hidden="true">
+          <label for="{{ id }}-extra">{{ 'reviews.form.extra' | t }}</label>
+          <input type="text" id="{{ id }}-extra" name="website" tabindex="-1" autocomplete="off">
+        </div>
+        <p class="rv-alert" role="alert" data-rv-alert hidden></p>
+        <div class="rv-send-row">
+          <button type="submit" class="rv-button button btn" data-rv-send disabled>{{ 'reviews.form.send' | t }}</button>
+        </div>
+        <noscript><p class="rv-muted">{{ 'reviews.form.no_script' | t }}</p></noscript>
+      </form>
+    </div>
+    <p class="rv-done" role="status" tabindex="-1" data-rv-done hidden></p>
+    {%- endcapture -%}
+    {%- if count > 0 and show_summary -%}
       <div class="rv-summary">
         <div class="rv-average">
           <span class="rv-score" aria-hidden="true">{{ average }}</span>
           <span class="rv-stars" role="img" aria-label="{{ 'reviews.stars_label' | t: rating: average }}" style="--rv-fill: {{ fill }}%"></span>
           <span class="rv-muted">{{ 'reviews.count' | t: count: count }}</span>
         </div>
-        <ul class="rv-bars">
-          {%- for stars in (1..5) reversed -%}
-            {%- liquid
-              assign at = stars | minus: 1
-              assign given = each[at] | default: 0
-              assign share = given | times: 100.0 | divided_by: count | round
-            -%}
-            <li>
-              <button type="button" class="rv-bar" aria-pressed="false" aria-label="{{ 'reviews.bar_label' | t: stars: stars, count: given }}" data-rv-stars="{{ stars }}">
-                <span aria-hidden="true">{{ stars }} ★</span>
-                <span class="rv-track"><span class="rv-level" style="--rv-part: {{ share }}%"></span></span>
-                <span class="rv-bar-count" aria-hidden="true">{{ given }}</span>
-              </button>
-            </li>
-          {%- endfor -%}
-        </ul>
+        {%- if show_bars -%}
+          <ul class="rv-bars">
+            {%- for stars in (1..5) reversed -%}
+              {%- liquid
+                assign at = stars | minus: 1
+                assign given = each[at] | default: 0
+                assign share = given | times: 100.0 | divided_by: count | round
+              -%}
+              <li>
+                {%- if show_filter -%}
+                  <button type="button" class="rv-bar" aria-pressed="false" aria-label="{{ 'reviews.bar_label' | t: stars: stars, count: given }}" data-rv-stars="{{ stars }}">
+                    <span aria-hidden="true">{{ stars }} ★</span>
+                    <span class="rv-track"><span class="rv-level" style="--rv-part: {{ share }}%"></span></span>
+                    <span class="rv-bar-count" aria-hidden="true">{{ given }}</span>
+                  </button>
+                {%- else -%}
+                  <span class="rv-bar rv-still">
+                    <span>{{ stars }} ★</span>
+                    <span class="rv-track"><span class="rv-level" style="--rv-part: {{ share }}%"></span></span>
+                    <span class="rv-bar-count">{{ given }}</span>
+                  </span>
+                {%- endif -%}
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
       </div>
-      <div class="rv-tools">
-        <label class="rv-sort">
-          <span>{{ 'reviews.sort' | t }}</span>
-          <select class="rv-select" data-rv-sort>
-            <option value="recent">{{ 'reviews.sort_recent' | t }}</option>
-            <option value="highest">{{ 'reviews.sort_highest' | t }}</option>
-            <option value="lowest">{{ 'reviews.sort_lowest' | t }}</option>
-          </select>
-        </label>
-        <button type="button" class="rv-link" data-rv-all hidden>{{ 'reviews.show_all' | t }}</button>
+    {%- endif -%}
+    {%- if count == 0 -%}
+      <p class="rv-muted" data-rv-none>{%- if own_empty == blank -%}{{ 'reviews.none' | t }}{%- else -%}{{ own_empty | escape }}{%- endif -%}</p>
+    {%- endif -%}
+    {%- if folded -%}
+      <div class="rv-open">
+        <button type="button" class="rv-button button btn" aria-expanded="false" data-rv-open disabled>{%- if own_write == blank -%}{{ 'reviews.form.title' | t }}{%- else -%}{{ own_write | escape }}{%- endif -%}</button>
+        <noscript><p class="rv-muted">{{ 'reviews.form.no_script' | t }}</p></noscript>
       </div>
-    {%- else -%}
-      <p class="rv-muted" data-rv-none>{{ 'reviews.none' | t }}</p>
+      {{ writing }}
+    {%- endif -%}
+    {%- if count > 0 -%}
+      {%- if show_sort or show_filter -%}
+        <div class="rv-tools">
+          {%- if show_sort -%}
+            <label class="rv-sort">
+              <span>{{ 'reviews.sort' | t }}</span>
+              <select class="rv-select" data-rv-sort>
+                <option value="recent">{{ 'reviews.sort_recent' | t }}</option>
+                <option value="highest">{{ 'reviews.sort_highest' | t }}</option>
+                <option value="lowest">{{ 'reviews.sort_lowest' | t }}</option>
+              </select>
+            </label>
+          {%- endif -%}
+          {%- if show_filter -%}
+            <button type="button" class="rv-link" data-rv-all hidden>{{ 'reviews.show_all' | t }}</button>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
     {%- endif -%}
     <p class="rv-status" role="status" data-rv-status hidden></p>
     {%- capture drawn -%}
@@ -146,49 +287,9 @@
       <button type="button" class="rv-button button btn">{{ 'reviews.more' | t }}</button>
     </div>
     <template data-rv-blank>{%- render 'reviews-review' -%}</template>
-    <div class="rv-write" data-rv-write>
-      <{{ inner }} class="rv-heading">{{ 'reviews.form.title' | t }}</{{ inner }}>
-      <form class="rv-form" method="post" action="#" novalidate data-rv-form>
-        <fieldset class="rv-field" aria-describedby="{{ id }}-rating-error" data-rv-field="rating">
-          <legend class="rv-label">{{ 'reviews.form.rating' | t }}</legend>
-          <div class="rv-pick">
-            {%- for stars in (1..5) -%}
-              <label class="rv-pick-star">
-                <input type="radio" name="rating" value="{{ stars }}" aria-label="{{ 'reviews.form.stars' | t: count: stars }}" required>
-                <span class="rv-pick-glyph" aria-hidden="true">★</span>
-              </label>
-            {%- endfor -%}
-          </div>
-          <p class="rv-error" id="{{ id }}-rating-error" data-rv-error hidden></p>
-        </fieldset>
-        <div class="rv-field" data-rv-field="name">
-          <label class="rv-label" for="{{ id }}-name">{{ 'reviews.form.name' | t }}</label>
-          <input class="rv-input" type="text" id="{{ id }}-name" name="name" value="{{ customer.name | escape }}" maxlength="80" autocomplete="name" required aria-describedby="{{ id }}-name-error">
-          <p class="rv-error" id="{{ id }}-name-error" data-rv-error hidden></p>
-        </div>
-        <div class="rv-field" data-rv-field="email">
-          <label class="rv-label" for="{{ id }}-email">{{ 'reviews.form.email' | t }}</label>
-          <input class="rv-input" type="email" id="{{ id }}-email" name="email" value="{{ customer.email | escape }}" maxlength="254" autocomplete="email" required aria-describedby="{{ id }}-email-help {{ id }}-email-error">
-          <p class="rv-help" id="{{ id }}-email-help">{{ 'reviews.form.email_help' | t }}</p>
-          <p class="rv-error" id="{{ id }}-email-error" data-rv-error hidden></p>
-        </div>
-        <div class="rv-field" data-rv-field="body">
-          <label class="rv-label" for="{{ id }}-body">{{ 'reviews.form.body' | t }}</label>
-          <textarea class="rv-input rv-area" id="{{ id }}-body" name="body" rows="5" maxlength="2000" required aria-describedby="{{ id }}-body-error"></textarea>
-          <p class="rv-error" id="{{ id }}-body-error" data-rv-error hidden></p>
-        </div>
-        <div class="rv-extra" aria-hidden="true">
-          <label for="{{ id }}-extra">{{ 'reviews.form.extra' | t }}</label>
-          <input type="text" id="{{ id }}-extra" name="website" tabindex="-1" autocomplete="off">
-        </div>
-        <p class="rv-alert" role="alert" data-rv-alert hidden></p>
-        <div>
-          <button type="submit" class="rv-button button btn" data-rv-send disabled>{{ 'reviews.form.send' | t }}</button>
-        </div>
-        <noscript><p class="rv-muted">{{ 'reviews.form.no_script' | t }}</p></noscript>
-      </form>
-    </div>
-    <p class="rv-done" role="status" tabindex="-1" data-rv-done hidden></p>
+    {%- unless folded -%}
+      {{ writing }}
+    {%- endunless -%}
   </section>
 {%- elsif wanted == 'recent' -%}
   {%- liquid
@@ -205,6 +306,6 @@
   {%- endcapture -%}
   {%- assign cards = cards | strip -%}
   {%- if cards != '' -%}
-    <ul class="rv rv-recent">{{ cards }}</ul>
+    <ul class="rv rv-recent{{ look_class }}"{% if look_style != '' %} style="{{ look_style | escape }}"{% endif %}>{{ cards }}</ul>
   {%- endif -%}
 {%- endif -%}

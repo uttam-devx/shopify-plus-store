@@ -194,7 +194,7 @@ a:where(.rv-badge) {
   inline-size: var(--rv-part, 0%);
   block-size: 100%;
   border-radius: inherit;
-  background: currentColor;
+  background: var(--rv-star, currentColor);
 }
 .rv-bar-count {
   color: var(--rv-muted);
@@ -483,6 +483,99 @@ button:where(.rv-button) {
 }
 .rv .rv-button[aria-busy="true"] {
   cursor: progress;
+}
+
+/* The merchant's choices in the Reviews app's Appearance page. With none saved, no rule below applies. */
+.rv.rv-ink {
+  color: var(--rv-text);
+}
+.rv.rv-ink :where(.rv-title, .rv-heading) {
+  color: inherit;
+}
+.rv.rv-btn-fill .rv-button.rv-button {
+  background: var(--rv-button);
+  border-color: var(--rv-button);
+}
+.rv.rv-btn-fill .rv-button.rv-button::before,
+.rv.rv-btn-fill .rv-button.rv-button::after {
+  box-shadow: none;
+}
+.rv.rv-btn-fill .rv-button.rv-button:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+.rv.rv-btn-ink .rv-button.rv-button {
+  color: var(--rv-button-text);
+}
+.rv.rv-round .rv-button.rv-button,
+.rv.rv-round .rv-button.rv-button::before,
+.rv.rv-round .rv-button.rv-button::after {
+  border-radius: var(--rv-radius-button);
+}
+
+.rv.rv-grid .rv-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17em), 1fr));
+  gap: 1em;
+}
+.rv.rv-grid .rv-list:empty {
+  display: none;
+}
+.rv.rv-grid .rv-item {
+  align-content: start;
+  padding: 1.2em;
+  border: 1px solid var(--rv-line);
+  border-radius: var(--rv-radius);
+}
+.rv.rv-grid .rv-date {
+  margin-inline-start: 0;
+  inline-size: 100%;
+}
+.rv.rv-grid .rv-reply {
+  margin-inline-start: 0;
+}
+
+.rv-reviews.rv-center {
+  text-align: center;
+}
+.rv-reviews.rv-center .rv-summary {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+.rv-reviews.rv-center .rv-average {
+  justify-items: center;
+}
+.rv-reviews.rv-center .rv-bars {
+  justify-self: center;
+  text-align: start;
+}
+.rv-reviews.rv-center .rv-tools,
+.rv-reviews.rv-center .rv-item-head {
+  justify-content: center;
+}
+.rv-reviews.rv-center .rv-date {
+  margin-inline-start: 0;
+}
+.rv-reviews.rv-center :where(.rv-body, .rv-reply, .rv-write, .rv-done) {
+  margin-inline: auto;
+}
+.rv-reviews.rv-center .rv-write {
+  inline-size: 100%;
+}
+.rv-reviews.rv-center .rv-form {
+  text-align: start;
+}
+.rv-reviews.rv-center .rv-send-row {
+  text-align: center;
+}
+
+.rv.rv-no-dates .rv-date,
+.rv.rv-no-verified .rv-verified {
+  display: none;
+}
+
+.rv .rv-bar.rv-still {
+  background: transparent;
+  cursor: default;
 }
 </style>
 <script src="{{ 'reviews.js' | asset_url }}" defer></script>

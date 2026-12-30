@@ -97,6 +97,7 @@
     const more = find("more");
     const all = find("all");
     const sort = find("sort");
+    const open = find("open");
     const form = find("form");
     const send = find("send");
     const alert = find("alert");
@@ -188,6 +189,7 @@
         void load(0, true);
       }
       find("write").hidden = true;
+      if (open) open.hidden = true;
       const done = find("done");
       done.textContent = say(answer.published ? "thanks_shown" : "thanks_waiting");
       done.hidden = false;
@@ -250,13 +252,21 @@
     );
     all?.addEventListener("click", () => {
       filter(0);
-      sort.focus();
+      (sort ?? bars[0])?.focus();
     });
     sort?.addEventListener("change", () => load(0));
     more.firstElementChild.addEventListener("click", () => load(next ?? 0));
     root.querySelectorAll("time[datetime]").forEach(dated);
+    // Only with the form behind a button.
+    open?.addEventListener("click", () => {
+      const write = find("write");
+      write.hidden = !write.hidden;
+      open.setAttribute("aria-expanded", String(!write.hidden));
+      if (!write.hidden) form.querySelector("input").focus();
+    });
+    if (open) open.disabled = false;
     send.disabled = false;
-    if (bars.length && !list.children.length) void load(0, true);
+    if (find("wait") && !list.children.length) void load(0, true);
   }
 
   const begin = () => document.querySelectorAll("[data-rv-api]").forEach(start);
