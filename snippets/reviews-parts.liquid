@@ -1,0 +1,210 @@
+{%- doc -%}
+  One part of the Reviews app, for a product page or any other page of the theme: a product's star rating, its reviews
+  with the form that takes a new one, or the store's newest reviews. A part that has nothing to show writes nothing,
+  so a page can ask whether the answer is empty and show words of its own. The `reviews` part is the exception: with
+  no review yet, it invites the first one.
+
+  The page loads the app's styles and script once. A theme renders `reviews-styles` for them, and an app block names
+  them in its schema.
+
+  @param {string} parts - `rating` for the stars and the count, `reviews` for the list and the form, or `recent` for the store's newest reviews.
+  @param {string} ns - The app's namespace in this store, such as `app--1234`. An app block gives `$app`.
+  @param {string} prefix - The app's prefix with its hyphen, such as `rvws-`.
+  @param {object} [item] - The product, for `rating` and `reviews`.
+  @param {string} [api] - The storefront path of the app's api/site, such as `/a/s/reviews/api/site`, for `reviews`.
+  @param {number} [limit] - The most reviews that `recent` shows: 3 when left out, and 12 at most. A page can read 20 records of one type by handle, and `reviews` reads 5.
+  @param {number} [level] - The heading level of `reviews`, from 1 to 5. 2 when left out.
+
+  @example
+  {% render 'reviews-parts', parts: 'reviews', item: product, ns: 'app--1234', prefix: 'rvws-', api: '/a/s/reviews/api/site' %}
+{%- enddoc -%}
+{%- liquid
+  assign wanted = parts | append: ''
+  assign joint = '--'
+  if ns == '$app'
+    assign joint = ':'
+  endif
+  assign kind = ns | append: joint | append: prefix | append: 'published'
+  assign held = item.metafields[ns]
+  assign count_key = prefix | append: 'count'
+  assign average_key = prefix | append: 'average'
+  assign stars_key = prefix | append: 'stars'
+  assign first_key = prefix | append: 'first'
+  assign recent_key = prefix | append: 'recent'
+  assign count = held[count_key].value | default: 0 | plus: 0
+  assign average = held[average_key].value | default: 0 | round: 1
+  assign fill = average | times: 20 | round
+-%}
+{%- if wanted == 'rating' -%}
+  {%- if count > 0 -%}
+    <a class="rv rv-badge" href="#reviews">
+      <span class="rv-stars" role="img" aria-label="{{ 'reviews.stars_label' | t: rating: average }}" style="--rv-fill: {{ fill }}%"></span>
+      <span class="rv-badge-score" aria-hidden="true">{{ average }}</span>
+      <span class="rv-badge-count">{{ 'reviews.count' | t: count: count }}</span>
+    </a>
+  {%- endif -%}
+{%- elsif wanted == 'reviews' and item -%}
+  {%- liquid
+    assign tag = level | default: 2 | prepend: 'h'
+    assign inner = level | default: 2 | plus: 1 | prepend: 'h'
+    assign id = 'rv-' | append: item.id
+    assign each = held[stars_key].value
+    assign keys = 'rating,name,email,body,too_large,full,not_ready,failed,sending,thanks_shown,thanks_waiting,none_match,load_failed' | split: ','
+  -%}
+  {%- capture words -%}
+    {
+    {%- for key in keys -%}
+      {%- assign phrase = 'reviews.script.' | append: key -%}
+      {{- key | json }}:{{ phrase | t | json -}}
+      {%- unless forloop.last %},{% endunless -%}
+    {%- endfor -%}
+    }
+  {%- endcapture -%}
+  <section class="rv rv-reviews" id="reviews" data-rv-api="{{ api | escape }}" data-rv-product="{{ item.id }}" data-rv-words="{{ words | strip | escape }}">
+    <{{ tag }} class="rv-title">{{ 'reviews.title' | t }}</{{ tag }}>
+    {%- if count > 0 -%}
+      <div class="rv-summary">
+        <div class="rv-average">
+          <span class="rv-score" aria-hidden="true">{{ average }}</span>
+          <span class="rv-stars" role="img" aria-label="{{ 'reviews.stars_label' | t: rating: average }}" style="--rv-fill: {{ fill }}%"></span>
+          <span class="rv-muted">{{ 'reviews.count' | t: count: count }}</span>
+        </div>
+        <ul class="rv-bars">
+          {%- for stars in (1..5) reversed -%}
+            {%- liquid
+              assign at = stars | minus: 1
+              assign given = each[at] | default: 0
+              assign share = given | times: 100.0 | divided_by: count | round
+            -%}
+            <li>
+              <button type="button" class="rv-bar" aria-pressed="false" aria-label="{{ 'reviews.bar_label' | t: stars: stars, count: given }}" data-rv-stars="{{ stars }}">
+                <span aria-hidden="true">{{ stars }} ★</span>
+                <span class="rv-track"><span class="rv-level" style="--rv-part: {{ share }}%"></span></span>
+                <span class="rv-bar-count" aria-hidden="true">{{ given }}</span>
+              </button>
+            </li>
+          {%- endfor -%}
+        </ul>
+      </div>
+      <div class="rv-tools">
+        <label class="rv-sort">
+          <span>{{ 'reviews.sort' | t }}</span>
+          <select class="rv-select" data-rv-sort>
+            <option value="recent">{{ 'reviews.sort_recent' | t }}</option>
+            <option value="highest">{{ 'reviews.sort_highest' | t }}</option>
+            <option value="lowest">{{ 'reviews.sort_lowest' | t }}</option>
+          </select>
+        </label>
+        <button type="button" class="rv-link" data-rv-all hidden>{{ 'reviews.show_all' | t }}</button>
+      </div>
+    {%- else -%}
+      <p class="rv-muted" data-rv-none>{{ 'reviews.none' | t }}</p>
+    {%- endif -%}
+    <p class="rv-status" role="status" data-rv-status hidden></p>
+    {%- capture drawn -%}
+      {%- if count > 0 -%}
+        {%- for handle in held[first_key].value limit: 5 -%}
+          {%- assign review = metaobjects[kind][handle] -%}
+          {%- if review -%}
+            {%- render 'reviews-review', review: review, id: handle -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endif -%}
+    {%- endcapture -%}
+    {%- liquid
+      assign drawn = drawn | strip
+      assign waits = false
+      if count > 0 and drawn == ''
+        assign waits = true
+      endif
+    -%}
+    <ul class="rv-list" data-rv-list{% if waits %} aria-busy="true"{% endif %}>{{ drawn }}</ul>
+    {%- if waits -%}
+      {%- comment -%}
+        The script reads the reviews that Liquid drew none of, and takes this shape away when the function answers.
+      {%- endcomment -%}
+      <ul class="rv-list rv-skeleton" aria-hidden="true" data-rv-wait>
+        {%- for row in (1..count) limit: 5 -%}
+          {%- capture rest -%}{% cycle 'rest': '', '45%', '', '', '70%' %}{%- endcapture -%}
+          <li class="rv-item">
+            <div class="rv-item-head">
+              <span class="rv-skel" style="--rv-skel: 5.6em"></span>
+              <span class="rv-skel" style="--rv-skel: {% cycle 'name': '5em', '4em', '6em', '4.5em', '5.5em' %}"></span>
+              <span class="rv-skel rv-skel-date" style="--rv-skel: 7.5em"></span>
+            </div>
+            <div class="rv-body">
+              <span class="rv-skel" style="--rv-skel: {% cycle 'line': '62%', '100%', '30%', '75%', '100%' %}"></span>
+              {%- if rest != '' -%}
+                <span class="rv-skel" style="--rv-skel: {{ rest }}"></span>
+              {%- endif -%}
+            </div>
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+    <div class="rv-more" data-rv-more data-rv-from="{{ held[first_key].value.size | default: 0 | at_most: 5 }}"{% unless count > 5 %} hidden{% endunless %}>
+      <button type="button" class="rv-button button btn">{{ 'reviews.more' | t }}</button>
+    </div>
+    <template data-rv-blank>{%- render 'reviews-review' -%}</template>
+    <div class="rv-write" data-rv-write>
+      <{{ inner }} class="rv-heading">{{ 'reviews.form.title' | t }}</{{ inner }}>
+      <form class="rv-form" method="post" action="#" novalidate data-rv-form>
+        <fieldset class="rv-field" aria-describedby="{{ id }}-rating-error" data-rv-field="rating">
+          <legend class="rv-label">{{ 'reviews.form.rating' | t }}</legend>
+          <div class="rv-pick">
+            {%- for stars in (1..5) -%}
+              <label class="rv-pick-star">
+                <input type="radio" name="rating" value="{{ stars }}" aria-label="{{ 'reviews.form.stars' | t: count: stars }}" required>
+                <span class="rv-pick-glyph" aria-hidden="true">★</span>
+              </label>
+            {%- endfor -%}
+          </div>
+          <p class="rv-error" id="{{ id }}-rating-error" data-rv-error hidden></p>
+        </fieldset>
+        <div class="rv-field" data-rv-field="name">
+          <label class="rv-label" for="{{ id }}-name">{{ 'reviews.form.name' | t }}</label>
+          <input class="rv-input" type="text" id="{{ id }}-name" name="name" value="{{ customer.name | escape }}" maxlength="80" autocomplete="name" required aria-describedby="{{ id }}-name-error">
+          <p class="rv-error" id="{{ id }}-name-error" data-rv-error hidden></p>
+        </div>
+        <div class="rv-field" data-rv-field="email">
+          <label class="rv-label" for="{{ id }}-email">{{ 'reviews.form.email' | t }}</label>
+          <input class="rv-input" type="email" id="{{ id }}-email" name="email" value="{{ customer.email | escape }}" maxlength="254" autocomplete="email" required aria-describedby="{{ id }}-email-help {{ id }}-email-error">
+          <p class="rv-help" id="{{ id }}-email-help">{{ 'reviews.form.email_help' | t }}</p>
+          <p class="rv-error" id="{{ id }}-email-error" data-rv-error hidden></p>
+        </div>
+        <div class="rv-field" data-rv-field="body">
+          <label class="rv-label" for="{{ id }}-body">{{ 'reviews.form.body' | t }}</label>
+          <textarea class="rv-input rv-area" id="{{ id }}-body" name="body" rows="5" maxlength="2000" required aria-describedby="{{ id }}-body-error"></textarea>
+          <p class="rv-error" id="{{ id }}-body-error" data-rv-error hidden></p>
+        </div>
+        <div class="rv-extra" aria-hidden="true">
+          <label for="{{ id }}-extra">{{ 'reviews.form.extra' | t }}</label>
+          <input type="text" id="{{ id }}-extra" name="website" tabindex="-1" autocomplete="off">
+        </div>
+        <p class="rv-alert" role="alert" data-rv-alert hidden></p>
+        <div>
+          <button type="submit" class="rv-button button btn" data-rv-send disabled>{{ 'reviews.form.send' | t }}</button>
+        </div>
+        <noscript><p class="rv-muted">{{ 'reviews.form.no_script' | t }}</p></noscript>
+      </form>
+    </div>
+    <p class="rv-done" role="status" tabindex="-1" data-rv-done hidden></p>
+  </section>
+{%- elsif wanted == 'recent' -%}
+  {%- liquid
+    assign room = limit | default: 3 | plus: 0 | at_most: 12
+    assign newest = shop.metafields[ns][recent_key].value
+  -%}
+  {%- capture cards -%}
+    {%- for entry in newest limit: room -%}
+      {%- assign review = metaobjects[kind][entry.first] -%}
+      {%- if review -%}
+        {%- render 'reviews-review', review: review, about: true -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- assign cards = cards | strip -%}
+  {%- if cards != '' -%}
+    <ul class="rv rv-recent">{{ cards }}</ul>
+  {%- endif -%}
+{%- endif -%}

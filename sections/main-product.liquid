@@ -98,6 +98,7 @@
                   </h2>
                 </a>
               </div>
+              {% render 'reviews-parts', parts: 'rating', item: product, ns: 'app--330513514497', prefix: 'oc3v7898-' %}
             {%- when 'price' -%}
               <div class="no-js-hidden" id="price-{{ section.id }}" role="status" {{ block.shopify_attributes }}>
                 {%- render 'price',
@@ -458,6 +459,8 @@
       </div>
     {%- endif -%}
   </div>
+
+  {% render 'reviews-parts', parts: 'reviews', item: product, ns: 'app--330513514497', prefix: 'oc3v7898-', api: '/a/shl/reviews/api/site' %}
 
   {% render 'product-media-modal' variant_images: variant_images %}
 

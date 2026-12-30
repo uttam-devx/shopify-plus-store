@@ -1,0 +1,488 @@
+{%- doc -%}
+  The Reviews app's styles and its script. Render it once on every page that shows a part of the app: in the
+  layout's head, or in the product template before the parts.
+
+  Each value that the parts share is a `--rv-…` property on `.rv`, inside `:where()`, so a theme's own rule for
+  `.rv` sets one. `--rv-star` is the colour of a filled star: the text colour until a theme sets it. Lengths are in
+  em, because a theme can set the root font size to 10px. Every colour comes from the text colour.
+
+  @example
+  {% render 'reviews-styles' %}
+{%- enddoc -%}
+<style>
+:where(.rv) {
+  --rv-line: rgba(128, 128, 128, 0.35);
+  --rv-line-strong: rgba(128, 128, 128, 0.7);
+  --rv-wash: rgba(128, 128, 128, 0.08);
+  --rv-wash-strong: rgba(128, 128, 128, 0.16);
+  --rv-muted: currentColor;
+  --rv-radius: min(var(--radius-card, 0.5em), 1.25em);
+  --rv-radius-input: min(var(--radius-input, 0.375em), 1.2em);
+  --rv-radius-button: var(--radius-button, var(--rv-radius-input));
+  --rv-gap: 1.5em;
+  --rv-column: 40em;
+}
+@supports (color: color-mix(in srgb, red, blue)) {
+  :where(.rv) {
+    --rv-line: color-mix(in srgb, currentColor 18%, transparent);
+    --rv-line-strong: color-mix(in srgb, currentColor 45%, transparent);
+    --rv-wash: color-mix(in srgb, currentColor 5%, transparent);
+    --rv-wash-strong: color-mix(in srgb, currentColor 12%, transparent);
+    --rv-muted: color-mix(in srgb, currentColor 72%, transparent);
+  }
+}
+.rv {
+  box-sizing: border-box;
+  line-height: 1.5;
+}
+.rv *,
+.rv *::before,
+.rv *::after {
+  box-sizing: border-box;
+}
+.rv [hidden] {
+  display: none;
+}
+.rv input[type="hidden"] {
+  display: none;
+}
+:where(.rv) :where(li, fieldset, legend) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rv p {
+  margin: 0;
+}
+.rv-bars,
+.rv-list,
+.rv-recent {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rv :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.rv-stars {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  font-size: 1.1em;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.rv-stars::before {
+  content: "★★★★★";
+  color: var(--rv-line-strong);
+}
+.rv-stars::after {
+  content: "★★★★★";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: var(--rv-fill, 0%);
+  overflow: hidden;
+  color: var(--rv-star, currentColor);
+}
+.rv-muted {
+  color: var(--rv-muted);
+}
+
+a:where(.rv-badge) {
+  color: inherit;
+  text-decoration: none;
+}
+.rv-badge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2em 0.5em;
+  margin-block-start: 0.5em;
+}
+.rv-badge-score {
+  font-weight: 600;
+}
+.rv-badge-count {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.rv-reviews {
+  display: grid;
+  gap: 1em;
+  padding-block-end: 3em;
+}
+.rv-reviews > * {
+  min-inline-size: 0;
+}
+.rv-title,
+.rv-heading {
+  margin: 0;
+}
+.rv-title {
+  font-size: 1.5em;
+}
+.rv-heading {
+  font-size: 1.2em;
+}
+:where(.rv-title, .rv-heading) {
+  font-family: var(--font-heading, inherit);
+  line-height: 1.2;
+}
+.rv-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr));
+  align-items: center;
+  gap: var(--rv-gap);
+}
+.rv-average {
+  display: grid;
+  justify-items: start;
+  gap: 0.35em;
+}
+.rv-score {
+  font-size: 2.6em;
+  font-weight: 600;
+  line-height: 1;
+}
+.rv-bars {
+  display: grid;
+  gap: 0.2em;
+  justify-self: end;
+  inline-size: 100%;
+  max-inline-size: 26em;
+}
+.rv .rv-bar {
+  display: grid;
+  grid-template-columns: 2.6em 1fr 2.6em;
+  align-items: center;
+  gap: 0.6em;
+  inline-size: 100%;
+  min-block-size: 2.2em;
+  margin: 0;
+  padding: 0.15em 0.5em;
+  border: 0;
+  border-radius: var(--rv-radius-input);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.rv .rv-bar[aria-pressed="true"] {
+  background: var(--rv-wash-strong);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .rv .rv-bar:hover {
+    background: var(--rv-wash);
+  }
+}
+.rv-track {
+  display: block;
+  block-size: 0.6em;
+  border-radius: 1em;
+  background: var(--rv-wash-strong);
+  overflow: hidden;
+}
+.rv-level {
+  display: block;
+  inline-size: var(--rv-part, 0%);
+  block-size: 100%;
+  border-radius: inherit;
+  background: currentColor;
+}
+.rv-bar-count {
+  color: var(--rv-muted);
+  text-align: end;
+}
+
+.rv-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em 1.2em;
+}
+.rv-sort {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em 0.6em;
+}
+.rv .rv-select {
+  min-block-size: 2.75em;
+  margin: 0;
+  padding: 0.4em 0.8em;
+  border: 1px solid var(--rv-line-strong);
+  border-radius: var(--rv-radius-input);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: max(1.1em, 16px);
+}
+.rv .rv-link {
+  min-block-size: 2.75em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.rv-list:empty {
+  display: none;
+}
+.rv-item {
+  display: grid;
+  gap: 0.5em;
+  padding-block: 1.2em;
+  border-block-start: 1px solid var(--rv-line);
+}
+.rv-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em 0.8em;
+}
+.rv-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rv-verified {
+  padding: 0.1em 0.6em;
+  border: 1px solid var(--rv-line-strong);
+  border-radius: 1em;
+  font-size: 0.85em;
+}
+.rv-date {
+  margin-inline-start: auto;
+  color: var(--rv-muted);
+  font-size: 0.9em;
+}
+.rv-body,
+.rv-reply-text {
+  max-inline-size: var(--rv-column);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+a:where(.rv-about) {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.rv-reply {
+  display: grid;
+  gap: 0.3em;
+  max-inline-size: var(--rv-column);
+  margin-inline-start: 1em;
+  padding: 0.8em 1em;
+  border-inline-start: 3px solid var(--rv-line-strong);
+  background: var(--rv-wash);
+}
+.rv-reply-from {
+  font-size: 0.9em;
+  font-weight: 600;
+}
+.rv-status {
+  color: var(--rv-muted);
+}
+.rv-skeleton .rv-skel {
+  display: block;
+  inline-size: var(--rv-skel, 100%);
+  max-inline-size: 100%;
+  block-size: 0.85em;
+  margin-block: 0.325em;
+  border-radius: 0.3em;
+  background: currentColor;
+  opacity: 0.16;
+  animation: rv-skel 1.2s ease-in-out infinite alternate;
+}
+.rv-skeleton .rv-skel-date {
+  margin-inline-start: auto;
+}
+.rv-skeleton .rv-body {
+  display: grid;
+}
+@keyframes rv-skel {
+  to {
+    opacity: 0.07;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rv-skeleton .rv-skel {
+    animation: none;
+  }
+}
+/* Only the script takes the shapes away. */
+@media (scripting: none) {
+  .rv-skeleton {
+    display: none;
+  }
+}
+
+.rv-recent {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr));
+  gap: 1em;
+}
+.rv-recent .rv-item {
+  align-content: start;
+  padding: 1.2em;
+  border: 1px solid var(--rv-line);
+  border-radius: var(--rv-radius);
+}
+
+.rv-write {
+  display: grid;
+  gap: 1em;
+  max-inline-size: var(--rv-column);
+  margin-block-start: 0.5em;
+  padding-block-start: 1.5em;
+  border-block-start: 1px solid var(--rv-line);
+}
+.rv-form {
+  display: grid;
+  gap: 1.2em;
+}
+.rv .rv-field {
+  display: grid;
+  gap: 0.4em;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rv .rv-label {
+  display: block;
+  padding: 0;
+  font-size: 1em;
+  font-weight: 600;
+}
+.rv .rv-input {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 2.9em;
+  margin: 0;
+  padding: 0.6em 0.8em;
+  border: 1px solid var(--rv-line-strong);
+  border-radius: var(--rv-radius-input);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: max(1.1em, 16px);
+  line-height: 1.35;
+}
+.rv .rv-area {
+  min-block-size: 7em;
+  resize: vertical;
+}
+.rv .rv-input[aria-invalid="true"] {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.rv-help {
+  color: var(--rv-muted);
+  font-size: 0.9em;
+}
+.rv-error {
+  font-weight: 600;
+}
+.rv-error::before {
+  content: "! ";
+}
+.rv-pick {
+  display: inline-flex;
+  gap: 0.1em;
+}
+.rv-pick-star {
+  position: relative;
+  display: inline-grid;
+  place-content: center;
+  inline-size: 2.75em;
+  block-size: 2.75em;
+  cursor: pointer;
+}
+.rv-pick-glyph {
+  color: var(--rv-line-strong);
+  font-size: 1.9em;
+  line-height: 1;
+}
+.rv .rv-pick-star input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.3em;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+}
+.rv-pick-star input:checked + .rv-pick-glyph {
+  color: var(--rv-star, currentColor);
+}
+.rv-pick-star:has(~ .rv-pick-star input:checked) .rv-pick-glyph {
+  color: var(--rv-star, currentColor);
+}
+.rv-extra {
+  position: absolute;
+  inset-inline-start: -9999px;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+}
+.rv-extra input {
+  font-size: 16px;
+}
+.rv-alert {
+  padding: 0.75em 1em;
+  border: 1px solid currentColor;
+  border-inline-start-width: 3px;
+  border-radius: var(--rv-radius-input);
+  font-weight: 600;
+}
+.rv-done {
+  max-inline-size: var(--rv-column);
+  padding: 1em 1.2em;
+  border: 1px solid var(--rv-line);
+  border-radius: var(--rv-radius);
+  background: var(--rv-wash);
+  font-weight: 600;
+}
+button:where(.rv-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.9em;
+  margin: 0;
+  padding: 0.65em 1.6em;
+  border: 1px solid currentColor;
+  border-radius: var(--rv-radius-button);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: max(1em, 16px);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.rv .rv-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.rv .rv-button[aria-busy="true"] {
+  cursor: progress;
+}
+</style>
+<script src="{{ 'reviews.js' | asset_url }}" defer></script>

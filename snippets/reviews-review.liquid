@@ -1,0 +1,36 @@
+{%- doc -%}
+  One published review of the Reviews app: the stars, the name, the date, the words, and the store's reply. Without a
+  review it writes the same shape empty, which the app's script copies and fills for each review that it reads.
+
+  It shows only what the public copy of a review holds. That copy has no email.
+
+  @param {object} [review] - A published review's record.
+  @param {boolean} [about] - True to name the review's product, with a link to it.
+  @param {string} [id] - The review's handle. The script gives it back to the app, to read the reviews after this one.
+
+  @example
+  {% render 'reviews-review', review: review %}
+{%- enddoc -%}
+{%- liquid
+  assign rating = review.rating.value | default: '%{rating}'
+  assign fill = review.rating.value | default: 0 | times: 20
+  assign words = review.body.value | strip
+  assign answer = review.reply.value | strip
+  assign subject = review.product.value
+-%}
+<li class="rv-item"{% if id %} data-rv-id="{{ id | escape }}"{% endif %}>
+  <div class="rv-item-head">
+    <span class="rv-stars" role="img" aria-label="{{ 'reviews.stars_label' | t: rating: rating }}" style="--rv-fill: {{ fill }}%" data-rv-rating></span>
+    <span class="rv-name" data-rv-name>{{ review.name.value | escape }}</span>
+    <span class="rv-verified" data-rv-verified{% unless review.verified.value %} hidden{% endunless %}>{{ 'reviews.verified' | t }}</span>
+    <time class="rv-date" datetime="{{ review.posted.value | date: '%Y-%m-%dT%H:%M:%S%:z' }}" data-rv-posted>{{ review.posted.value | date: '%B %-d, %Y' }}</time>
+  </div>
+  {%- if about and subject.title != blank -%}
+    <a class="rv-about" href="{{ subject.url }}">{{ subject.title | escape }}</a>
+  {%- endif -%}
+  <p class="rv-body" data-rv-body{% if words == blank %} hidden{% endif %}>{{ words | escape }}</p>
+  <div class="rv-reply" data-rv-reply{% if answer == blank %} hidden{% endif %}>
+    <p class="rv-reply-from">{{ 'reviews.reply_from' | t: shop: shop.name }}</p>
+    <p class="rv-reply-text" data-rv-reply-text>{{ answer | escape }}</p>
+  </div>
+</li>
